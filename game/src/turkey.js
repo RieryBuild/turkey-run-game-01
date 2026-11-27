@@ -53,6 +53,10 @@ export function turkeyHide(t, spot) {
 export function turkeyUnhide(t) {
   t.hidden = false;
   t.hideSpot = null;
+  // Stepping out from behind a bale leaves the turkey overlapping it
+  // for a frame or two: a brief grace window so the bale's own side
+  // collision cannot punish the unhide itself.
+  t.invulnerable = Math.max(t.invulnerable, 1.0);
 }
 
 export function updateTurkey(t, dt, speed, input) {
@@ -81,8 +85,7 @@ export function updateTurkey(t, dt, speed, input) {
   if (input.hide && t.onGround && t.hideSpot && t.hideCooldown <= 0) {
     t.hidden = true;
   } else if (t.hidden && (!input.hide || !t.hideSpot)) {
-    t.hidden = false;
-    t.hideSpot = null;
+    turkeyUnhide(t); // also grants the brief post-unhide grace window
   }
 
   // horizontal: world scrolls at `speed`; dash multiplies it.

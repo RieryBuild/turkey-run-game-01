@@ -229,23 +229,15 @@ function updatePlay(dt) {
     },
   });
 
-  // scripted knife throws at level markers
+  // scripted knife throws at level markers: arm the farmer's wind-up
+  // and let him throw once when it expires (farmer.js). Pushing a
+  // knife here as well would fire a second knife for the same marker.
+  // The wind-up is also the "!" telegraph, so it stays.
   for (const e of game.level.entities) {
     if (e.type === 'knifeThrow' && !e.used && t.x > e.x - 40 && t.x < e.x + 500) {
       if (game.farmer.x > t.x - 650 && !t.hidden && t.onGround) {
         e.used = true;
         game.farmer.windup = 0.45;
-        const fromX = game.farmer.x + 40;
-        const fromY = game.farmer.y - 130;
-        const gap = t.x - game.farmer.x;
-        const tt = Math.max(0.5, gap / 520);
-        game.projectiles.push({
-          x: fromX, y: fromY,
-          // lead the turkey the same way the farmer's own throws do
-          vx: (gap + t.vx * tt) / tt,
-          vy: (t.y - 40 - fromY) / tt - 0.5 * 900 * tt,
-          angle: 0, spin: 9,
-        });
         audio.alarm();
       }
     }
@@ -285,7 +277,7 @@ function updatePlay(dt) {
           } else {
             game.cornScore += 150;
           }
-          audio.fanfare(true);
+          audio.coin(true); // golden chime: the 1UP gets its own cue, not the stage-clear fanfare
           burstSparks(t.x, t.y - 40, 12, 'spark');
         } else {
           audio.coin(false);
@@ -701,6 +693,7 @@ window.__shotReady = false;
 // render once. Lets a harness play minutes of game time in seconds,
 // without depending on the display's frame rate.
 window.__step = function stepGame(dt) {
+  dt = Math.min(0.033, Math.max(0.001, dt)); // same clamp as the rAF loop: a harness must not tunnel physics
   game.time += dt;
   if (game.shakeT > 0) game.shakeT -= dt;
   if (game.state === 'play') updatePlay(dt);
@@ -711,6 +704,7 @@ window.__step = function stepGame(dt) {
 // play-testing. Set window.__simLock = true first so the rAF loop
 // does not simulate the same time twice.
 window.__sim = function simGame(dt) {
+  dt = Math.min(0.033, Math.max(0.001, dt)); // same clamp as the rAF loop: a harness must not tunnel physics
   game.time += dt;
   if (game.shakeT > 0) game.shakeT -= dt;
   if (game.state === 'play') updatePlay(dt);
